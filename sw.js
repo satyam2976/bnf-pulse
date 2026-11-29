@@ -1,6 +1,6 @@
 /* BNF Pulse offline worker. Bump VERSION whenever any app file changes:
    installed apps then fetch the new files and show "New version ready". */
-const VERSION = 'bnf-pulse-2.0.0';
+const VERSION = 'bnf-pulse-2.1.0';
 const FONT_CACHE = 'bnf-pulse-fonts';
 const FILES = [
   './', './index.html', './app.css', './app.js', './engine.js', './manifest.webmanifest',
@@ -29,6 +29,14 @@ self.addEventListener('fetch', (e) => {
     return;
   }
   if (url.origin !== self.location.origin) return;
+  // market data: always try the network first so the daily update shows up, fall back to the copy on the phone
+  if (url.pathname.endsWith('/candles.json')) {
+    e.respondWith(fetch(req, { cache: 'no-store' }).then((res) => {
+      if (res.ok) { const copy = res.clone(); caches.open(VERSION).then((c) => c.put('./candles.json', copy)); }
+      return res;
+    }).catch(() => caches.match('./candles.json')));
+    return;
+  }
   e.respondWith(
     caches.match(req, { ignoreSearch: true }).then((hit) => hit || fetch(req).then((res) => {
       if (res.ok) { const copy = res.clone(); caches.open(VERSION).then((c) => c.put(req, copy)); }

@@ -1,7 +1,7 @@
 /* BNF Pulse — app shell, storage, screens. */
 (function () {
   'use strict';
-  const APP_VERSION = '2.0.0';
+  const APP_VERSION = '2.1.0';
   const MONTHS = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
   const DEFAULT_SETTINGS = { name: '', mode: 'v11', lots: 1, lotQty: 30, chargePerLot: 150, marginPerLot: 250000, trailMul: 3, trailStart: 2 };
   const REDUCED = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
@@ -467,7 +467,8 @@
       <section class="card">
         <div class="card-head"><p class="eyebrow">Market data</p></div>
         <p class="hint">Data till ${esc(fmtDT(S.bars.t[S.bars.t.length - 1]))} · ${S.bars.t.length.toLocaleString('en-IN')} five-minute candles.</p>
-        <p class="hint" style="margin-top:8px">To update: open BankNifty on a 5-minute chart in TradingView, use Export chart data, and import the CSV here. New candles are added and everything runs again.</p>
+        <p class="hint" style="margin-top:8px">Updates by itself: every trading day after 4:20 pm the day's candles are added online, and the app picks them up when you open it.</p>
+        <p class="hint" style="margin-top:8px">You can still add candles yourself: export the 5-minute BankNifty chart from TradingView and import the CSV here.</p>
         <div class="btn-row" style="margin-top:14px"><label class="btn" for="csv-input">Import CSV</label><input id="csv-input" type="file" accept=".csv,text/csv" hidden></div>
       </section>
       <section class="card">
@@ -638,6 +639,28 @@
     return r.json();
   }
 
+  // ---------- daily auto-update: the site's candles.json gets new candles every evening
+  let lastCheck = 0;
+  async function refreshData(quiet) {
+    if (!S.bars || Date.now() - lastCheck < 15 * 60 * 1000) return;
+    lastCheck = Date.now();
+    try {
+      const r = await fetch('candles.json?ts=' + Date.now(), { cache: 'no-store' });
+      if (!r.ok) return;
+      const fresh = await r.json();
+      if (!fresh || !Array.isArray(fresh.t) || !fresh.t.length) return;
+      const lastHave = S.bars.t[S.bars.t.length - 1];
+      if (fresh.t[fresh.t.length - 1] <= lastHave) return;
+      const rows = [];
+      for (let i = 0; i < fresh.t.length; i++) if (fresh.t[i] > lastHave) rows.push([fresh.t[i], fresh.o[i], fresh.h[i], fresh.l[i], fresh.c[i]]);
+      const { bars, added } = BNF.mergeBars(S.bars, rows);
+      if (!added) return;
+      S.bars = bars; S.cache = {}; await kvSet('bars', bars);
+      render();
+      if (!quiet) toast(`Updated · ${added} new candles · data till ${fmtDT(bars.t[bars.t.length - 1])}`);
+    } catch (e) { /* offline: keep what we have */ }
+  }
+
   // ---------- get the app (install)
   function isStandalone() { return window.matchMedia('(display-mode: standalone)').matches || window.navigator.standalone === true; }
   function platform() {
@@ -744,6 +767,8 @@
       S.bars = bars && Array.isArray(bars.t) && bars.t.length ? bars : await fetchSeed();
       if (!bars) await kvSet('bars', S.bars);
       render();
+      refreshData(!bars);
+      document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'visible') refreshData(false); });
     } catch (err) {
       $('#view').innerHTML = `<p class="empty">${esc(err.message || 'Something went wrong while loading.')} Check your connection and open the app again.</p>`;
     }
