@@ -1,7 +1,7 @@
 /* BNF Pulse — app shell, storage, screens. */
 (function () {
   'use strict';
-  const APP_VERSION = '3.0.0';
+  const APP_VERSION = '3.1.0';
   const MONTHS = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
   const DEFAULT_SETTINGS = { name: '', mode: 'v11', lots: 1, lotQty: 30, chargePerLot: 150, marginPerLot: 250000, trailMul: 3, trailStart: 2 };
 
@@ -65,6 +65,17 @@
     plus: '<svg viewBox="0 0 24 24"><rect x="4" y="4" width="16" height="16" rx="3"/><path d="M12 8v8M8 12h8"/></svg>',
     dots: '<svg viewBox="0 0 24 24"><circle cx="12" cy="5" r="1.4"/><circle cx="12" cy="12" r="1.4"/><circle cx="12" cy="19" r="1.4"/></svg>',
   };
+
+  // ---------- theme: 'dark' (default), 'light', or 'system'
+  function themePref() { try { return localStorage.getItem('bnf-theme') || 'dark'; } catch (e) { return 'dark'; } }
+  function applyTheme(pref) {
+    try { localStorage.setItem('bnf-theme', pref); } catch (e) { /* private mode: still apply */ }
+    const t = pref === 'system' ? (window.matchMedia('(prefers-color-scheme: light)').matches ? 'light' : 'dark') : pref;
+    document.documentElement.setAttribute('data-theme', t);
+    const meta = document.querySelector('#theme-color');
+    if (meta) meta.setAttribute('content', t === 'light' ? '#eef0f3' : '#161a20');
+  }
+  window.matchMedia('(prefers-color-scheme: light)').addEventListener('change', () => { if (themePref() === 'system') applyTheme('system'); });
 
   function toast(msg) {
     const t = $('#toast');
@@ -426,6 +437,18 @@
       <h1 class="page-title">Settings</h1>
       ${isStandalone() ? '' : `<section class="sec sec-pad"><div class="app-line"><img src="icon-192.png" alt=""><div><b>Install BNF Pulse</b><p class="hint">Add it to your home screen. No app store needed.</p></div></div><button class="btn" type="button" id="install-from-settings" style="margin-top:12px;width:100%">Install</button></section>`}
       <section class="sec">
+        <div class="sec-head"><h2 class="sec-title">Look</h2></div>
+        <div class="form">
+          <div class="field"><label for="theme-pref">Theme</label>
+            <select id="theme-pref" class="select">
+              <option value="dark" ${themePref() === 'dark' ? 'selected' : ''}>Night (dark)</option>
+              <option value="light" ${themePref() === 'light' ? 'selected' : ''}>Day (soft light)</option>
+              <option value="system" ${themePref() === 'system' ? 'selected' : ''}>Same as phone</option>
+            </select>
+          </div>
+        </div>
+      </section>
+      <section class="sec">
         <div class="sec-head"><h2 class="sec-title">Trading</h2></div>
         <form class="form" id="settings-form">
           ${field('name', 'Your name (optional)', st.name, 'type="text" autocomplete="nickname"')}
@@ -560,6 +583,7 @@
   function bindSettings() {
     const inst = $('#install-from-settings');
     if (inst) inst.addEventListener('click', getApp);
+    $('#theme-pref').addEventListener('change', (e) => applyTheme(e.target.value));
     $('#settings-form').addEventListener('submit', async (e) => {
       e.preventDefault();
       const f = new FormData(e.target), st = S.settings;
@@ -679,6 +703,11 @@
     $('#lots-minus').addEventListener('click', async () => { S.settings.lots = Math.max(1, S.settings.lots - 1); await kvSet('settings', S.settings); render(); });
     $('#lots-plus').addEventListener('click', async () => { S.settings.lots = Math.min(50, S.settings.lots + 1); await kvSet('settings', S.settings); render(); });
     $('#open-settings').addEventListener('click', () => { location.hash = '#settings'; });
+    $('#theme-toggle').addEventListener('click', () => {
+      const now = document.documentElement.getAttribute('data-theme');
+      applyTheme(now === 'light' ? 'dark' : 'light');
+      const sel = $('#theme-pref'); if (sel) sel.value = themePref();
+    });
     $('#get-app').addEventListener('click', getApp);
     $('#sheet-close').addEventListener('click', closeSheet);
     $('#sheet-backdrop').addEventListener('click', closeSheet);

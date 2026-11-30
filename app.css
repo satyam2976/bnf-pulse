@@ -1,44 +1,43 @@
 /* BNF Pulse v3 — trading-desk look.
    Layout: app bar + ticker strip, flat sections on a cool grey ground, standard bottom tab bar.
    Type: IBM Plex Sans for words, IBM Plex Mono for every figure. One accent (signal orange), green/red only for P&L. */
-:root {
-  --bg: #f2f3f5;
-  --surface: #ffffff;
-  --surface-2: #f7f8fa;
-  --line: #e2e5ea;
-  --line-strong: #cfd4db;
-  --ink: #12151a;
-  --muted: #69707c;
-  --faint: #9aa1ab;
-  --accent: #e8590c;
-  --accent-ink: #ffffff;
-  --up: #0c8a4c;
-  --down: #d1343a;
-  --up-tint: #e6f4ec;
-  --down-tint: #fbe9ea;
+/* Dark ("Night") is the default. "Day" is a soft slate light, never pure white. The app sets data-theme on <html>. */
+:root, :root[data-theme="dark"] {
+  --bg: #0f1216;
+  --surface: #161a20;
+  --surface-2: #1d222a;
+  --line: #262c35;
+  --line-strong: #353c47;
+  --ink: #e6e9ee;
+  --muted: #8c94a0;
+  --faint: #5d6570;
+  --accent: #ff7a2e;
+  --accent-ink: #160a02;
+  --up: #34c27a;
+  --down: #f0595e;
+  --up-tint: rgba(52, 194, 122, .13);
+  --down-tint: rgba(240, 89, 94, .13);
   --sans: "IBM Plex Sans", -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
   --mono: "IBM Plex Mono", ui-monospace, "SF Mono", Menlo, Consolas, monospace;
   --r: 6px;
-  color-scheme: light;
+  color-scheme: dark;
 }
-@media (prefers-color-scheme: dark) {
-  :root {
-    --bg: #0d0f12;
-    --surface: #15181d;
-    --surface-2: #1b1f25;
-    --line: #252a32;
-    --line-strong: #343a44;
-    --ink: #e8ebef;
-    --muted: #8b929d;
-    --faint: #5f6671;
-    --accent: #ff7a2e;
-    --accent-ink: #160a02;
-    --up: #2fbf71;
-    --down: #f2555a;
-    --up-tint: rgba(47, 191, 113, .12);
-    --down-tint: rgba(242, 85, 90, .12);
-    color-scheme: dark;
-  }
+:root[data-theme="light"] {
+  --bg: #e4e7eb;
+  --surface: #eef0f3;
+  --surface-2: #e7eaee;
+  --line: #d5d9df;
+  --line-strong: #c1c7cf;
+  --ink: #1c2027;
+  --muted: #5b6370;
+  --faint: #8b929c;
+  --accent: #d4520b;
+  --accent-ink: #ffffff;
+  --up: #0b7a44;
+  --down: #c2333b;
+  --up-tint: rgba(11, 122, 68, .1);
+  --down-tint: rgba(194, 51, 59, .1);
+  color-scheme: light;
 }
 
 * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
@@ -64,6 +63,7 @@ a { color: inherit; }
 .icon-btn { width: 38px; height: 38px; border-radius: var(--r); border: 1px solid transparent; background: transparent; display: grid; place-items: center; cursor: pointer; color: var(--ink); }
 .icon-btn:hover { background: var(--surface-2); }
 .icon-btn svg { width: 20px; height: 20px; fill: none; stroke: currentColor; stroke-width: 1.6; stroke-linecap: round; stroke-linejoin: round; }
+:root[data-theme="dark"] .ic-moon, :root[data-theme="light"] .ic-sun { display: none; }
 .text-btn { border: 1px solid var(--line-strong); background: var(--surface); border-radius: var(--r); padding: 6px 10px; font-size: 13px; font-weight: 500; cursor: pointer; display: inline-flex; align-items: center; gap: 6px; }
 .text-btn svg { width: 15px; height: 15px; fill: none; stroke: currentColor; stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; }
 .ticker { display: flex; align-items: baseline; gap: 8px; flex-wrap: nowrap; white-space: nowrap; overflow: hidden; padding: 7px max(16px, env(safe-area-inset-right, 0px)) 8px max(16px, env(safe-area-inset-left, 0px)); border-top: 1px solid var(--line); font-size: 13px; background: var(--surface-2); }
