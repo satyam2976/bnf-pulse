@@ -1,7 +1,7 @@
 /* BNF Pulse — app shell, storage, screens. */
 (function () {
   'use strict';
-  const APP_VERSION = '3.1.1';
+  const APP_VERSION = '3.1.2';
   const MONTHS = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
   const DEFAULT_SETTINGS = { name: '', mode: 'v11', lots: 1, lotQty: 30, chargePerLot: 150, marginPerLot: 250000, trailMul: 3, trailStart: 2 };
 
@@ -698,7 +698,15 @@
   }
 
   // ---------- global controls
+  function blockZoom() {
+    // iOS ignores user-scalable=no, so stop pinch zoom ourselves.
+    // Double-tap zoom is turned off by `touch-action: manipulation` in app.css, which keeps fast taps (lots +/−) working.
+    ['gesturestart', 'gesturechange', 'gestureend'].forEach((ev) => document.addEventListener(ev, (e) => e.preventDefault(), { passive: false }));
+    document.addEventListener('touchmove', (e) => { if (e.touches && e.touches.length > 1) e.preventDefault(); }, { passive: false });
+  }
+
   function bindShell() {
+    blockZoom();
     document.querySelectorAll('.seg-btn').forEach((b) => b.addEventListener('click', async () => { S.settings.mode = b.dataset.mode; await kvSet('settings', S.settings); render(); }));
     $('#lots-minus').addEventListener('click', async () => { S.settings.lots = Math.max(1, S.settings.lots - 1); await kvSet('settings', S.settings); render(); });
     $('#lots-plus').addEventListener('click', async () => { S.settings.lots = Math.min(50, S.settings.lots + 1); await kvSet('settings', S.settings); render(); });
