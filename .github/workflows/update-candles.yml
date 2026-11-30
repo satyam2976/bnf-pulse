@@ -2,8 +2,10 @@ name: Update candles
 
 on:
   schedule:
-    - cron: "50 10 * * 1-5"   # 16:20 IST, Monday to Friday
-    - cron: "30 14 * * 1-5"   # 20:00 IST, second try if the first one was late or failed
+    # GitHub often runs scheduled jobs late or skips one, so try every 30 minutes
+    # from 15:40 to 23:10 IST on weekdays, plus a morning catch-up. A run with nothing new does nothing.
+    - cron: "10,40 10-17 * * 1-5"
+    - cron: "15 3 * * 1-6"
   workflow_dispatch: {}
 
 permissions:
