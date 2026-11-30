@@ -57,7 +57,7 @@
       </div>
       <div class="stepper" role="group" aria-label="Lots">
         <button type="button" class="step-btn" id="lots-minus" aria-label="Fewer lots">−</button>
-        <span class="step-val" id="lots-val">1 lot</span>
+        <label class="step-val" for="lots-input"><input id="lots-input" class="lots-input" type="number" inputmode="numeric" pattern="[0-9]*" min="1" max="999" step="1" value="1" aria-label="Number of lots" enterkeyhint="done"><span id="lots-unit">lot</span></label>
         <button type="button" class="step-btn" id="lots-plus" aria-label="More lots">+</button>
       </div>
     </div>

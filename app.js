@@ -1,7 +1,7 @@
 /* BNF Pulse — app shell, storage, screens. */
 (function () {
   'use strict';
-  const APP_VERSION = '3.1.2';
+  const APP_VERSION = '3.2.0';
   const MONTHS = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
   const DEFAULT_SETTINGS = { name: '', mode: 'v11', lots: 1, lotQty: 30, chargePerLot: 150, marginPerLot: 250000, trailMul: 3, trailStart: 2 };
 
@@ -485,7 +485,9 @@
   function paintShell() {
     const st = S.settings, b = S.bars;
     document.querySelectorAll('.seg-btn').forEach((x) => x.setAttribute('aria-pressed', String(x.dataset.mode === st.mode)));
-    $('#lots-val').textContent = `${st.lots} lot${st.lots > 1 ? 's' : ''}`;
+    const li = $('#lots-input');
+    if (document.activeElement !== li) { li.value = String(st.lots); li.style.width = Math.max(2, String(st.lots).length + 0.4) + 'ch'; }
+    $('#lots-unit').textContent = st.lots > 1 ? 'lots' : 'lot';
     $('#who').textContent = st.name ? `· ${st.name}` : '';
     const n = b.c.length, last = b.c[n - 1], day = b.t[n - 1].slice(0, 10);
     let i = n - 1; while (i > 0 && b.t[i].slice(0, 10) === day) i--;
@@ -708,8 +710,19 @@
   function bindShell() {
     blockZoom();
     document.querySelectorAll('.seg-btn').forEach((b) => b.addEventListener('click', async () => { S.settings.mode = b.dataset.mode; await kvSet('settings', S.settings); render(); }));
-    $('#lots-minus').addEventListener('click', async () => { S.settings.lots = Math.max(1, S.settings.lots - 1); await kvSet('settings', S.settings); render(); });
-    $('#lots-plus').addEventListener('click', async () => { S.settings.lots = Math.min(50, S.settings.lots + 1); await kvSet('settings', S.settings); render(); });
+    const MAX_LOTS = 999;
+    const setLots = async (n) => {
+      const v = Math.min(MAX_LOTS, Math.max(1, Math.round(Number(n)) || 1));
+      if (v === S.settings.lots) { paintShell(); return; }
+      S.settings.lots = v; await kvSet('settings', S.settings); render();
+    };
+    $('#lots-minus').addEventListener('click', () => setLots(S.settings.lots - 1));
+    $('#lots-plus').addEventListener('click', () => setLots(S.settings.lots + 1));
+    const li = $('#lots-input');
+    li.addEventListener('focus', () => { li.style.width = '4ch'; setTimeout(() => li.select(), 0); });
+    li.addEventListener('input', () => { li.value = li.value.replace(/[^0-9]/g, '').slice(0, 3); });
+    li.addEventListener('keydown', (e) => { if (e.key === 'Enter') li.blur(); });
+    li.addEventListener('blur', () => setLots(li.value === '' ? S.settings.lots : li.value));
     $('#open-settings').addEventListener('click', () => { location.hash = '#settings'; });
     $('#theme-toggle').addEventListener('click', () => {
       const now = document.documentElement.getAttribute('data-theme');
