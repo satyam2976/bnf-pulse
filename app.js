@@ -1,7 +1,7 @@
 /* BNF Pulse — app shell, storage, screens. */
 (function () {
   'use strict';
-  const APP_VERSION = '3.1.0';
+  const APP_VERSION = '3.1.1';
   const MONTHS = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
   const DEFAULT_SETTINGS = { name: '', mode: 'v11', lots: 1, lotQty: 30, chargePerLot: 150, marginPerLot: 250000, trailMul: 3, trailStart: 2 };
 

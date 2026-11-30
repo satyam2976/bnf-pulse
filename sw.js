@@ -1,6 +1,6 @@
 /* BNF Pulse offline worker. Bump VERSION whenever any app file changes:
    installed apps then fetch the new files and show "New version ready". */
-const VERSION = 'bnf-pulse-3.1.0';
+const VERSION = 'bnf-pulse-3.1.1';
 const FONT_CACHE = 'bnf-pulse-fonts';
 const FILES = [
   './', './index.html', './app.css', './app.js', './engine.js', './manifest.webmanifest',
@@ -9,7 +9,8 @@ const FILES = [
 const FONT_HOSTS = ['fonts.googleapis.com', 'fonts.gstatic.com'];
 
 self.addEventListener('install', (e) => {
-  e.waitUntil(caches.open(VERSION).then((c) => c.addAll(FILES)));
+  // cache: 'reload' skips the browser's HTTP cache, so a new version never stores stale copies of the files
+  e.waitUntil(caches.open(VERSION).then((c) => c.addAll(FILES.map((u) => new Request(u, { cache: 'reload' })))));
 });
 
 self.addEventListener('activate', (e) => {
