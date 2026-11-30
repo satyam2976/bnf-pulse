@@ -4,47 +4,44 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
   <title>BNF Pulse</title>
-  <meta name="description" content="Your BankNifty Combo backtest, live signal and trade journal in one app.">
-  <meta name="theme-color" content="#06070c">
+  <meta name="description" content="Your BankNifty Combo backtest, current position and trade journal in one app.">
+  <meta name="theme-color" content="#ffffff" media="(prefers-color-scheme: light)">
+  <meta name="theme-color" content="#15181d" media="(prefers-color-scheme: dark)">
   <meta name="apple-mobile-web-app-capable" content="yes">
   <meta name="mobile-web-app-capable" content="yes">
-  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+  <meta name="apple-mobile-web-app-status-bar-style" content="default">
   <meta name="apple-mobile-web-app-title" content="BNF Pulse">
   <link rel="manifest" href="manifest.webmanifest">
   <link rel="icon" type="image/png" sizes="192x192" href="icon-192.png">
   <link rel="apple-touch-icon" href="apple-touch-icon.png">
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Sora:wght@500;600;700;800&family=Inter:wght@400;500;600;700&display=swap">
+  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500&family=IBM+Plex+Sans:wght@400;500;600&display=swap">
   <link rel="stylesheet" href="app.css">
 </head>
 <body>
-  <div class="aurora" aria-hidden="true"><i class="blob b1"></i><i class="blob b2"></i><i class="blob b3"></i><i class="grain"></i></div>
-
   <div id="app" class="app">
-    <header class="topbar">
-      <div class="who">
-        <div class="avatar" id="avatar" aria-hidden="true">B</div>
-        <div>
-          <div class="hello" id="hello">Good evening</div>
-          <div class="who-name" id="who-name">BNF Pulse</div>
+    <header class="appbar">
+      <div class="appbar-row">
+        <div class="wordmark"><img src="icon-192.png" alt="" width="26" height="26">BNF Pulse<small id="who"></small></div>
+        <div class="bar-actions">
+          <button class="text-btn" id="get-app" type="button" hidden>
+            <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 4v11m0 0-4-4m4 4 4-4M5 20h14"/></svg>Install
+          </button>
+          <button class="icon-btn" id="open-settings" type="button" aria-label="Settings">
+            <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.7 1.7 0 0 0 .3 1.8l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.7 1.7 0 0 0-1.8-.3 1.7 1.7 0 0 0-1 1.5V21a2 2 0 1 1-4 0v-.1a1.7 1.7 0 0 0-1.1-1.5 1.7 1.7 0 0 0-1.8.3l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1.7 1.7 0 0 0 .3-1.8 1.7 1.7 0 0 0-1.5-1H3a2 2 0 1 1 0-4h.1a1.7 1.7 0 0 0 1.5-1.1 1.7 1.7 0 0 0-.3-1.8l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1.7 1.7 0 0 0 1.8.3H9a1.7 1.7 0 0 0 1-1.5V3a2 2 0 1 1 4 0v.1a1.7 1.7 0 0 0 1 1.5 1.7 1.7 0 0 0 1.8-.3l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.7 1.7 0 0 0-.3 1.8V9a1.7 1.7 0 0 0 1.5 1H21a2 2 0 1 1 0 4h-.1a1.7 1.7 0 0 0-1.5 1Z"/></svg>
+          </button>
         </div>
       </div>
-      <div class="top-actions">
-        <button class="get-btn" id="get-app" type="button" hidden>
-          <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 4v11m0 0-4-4m4 4 4-4M5 20h14"/></svg>Get app
-        </button>
-        <button class="round-btn" id="open-settings" type="button" aria-label="Settings">
-          <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h10M18 7h2M4 17h4M12 17h8"/><circle cx="16" cy="7" r="2"/><circle cx="10" cy="17" r="2"/></svg>
-        </button>
+      <div class="ticker" id="ticker" aria-label="Last BankNifty price in the app">
+        <span class="sym">BANKNIFTY</span><span class="ltp" id="tk-ltp">—</span><span class="chg" id="tk-chg"></span><span class="when" id="tk-when"></span>
       </div>
     </header>
 
     <div class="controls" id="controls">
       <div class="seg" role="group" aria-label="Strategy">
-        <span class="seg-glider" aria-hidden="true"></span>
-        <button type="button" class="seg-btn" data-mode="v11" aria-pressed="true">v11 Trail</button>
-        <button type="button" class="seg-btn" data-mode="v7" aria-pressed="false">v7 Combo</button>
+        <button type="button" class="seg-btn" data-mode="v11" aria-pressed="true">v11 · trail</button>
+        <button type="button" class="seg-btn" data-mode="v7" aria-pressed="false">v7 · combo</button>
       </div>
       <div class="stepper" role="group" aria-label="Lots">
         <button type="button" class="step-btn" id="lots-minus" aria-label="Fewer lots">−</button>
@@ -54,23 +51,22 @@
     </div>
 
     <div class="update-bar" id="update-banner" hidden>
-      <span class="live-dot"></span><span>New version ready</span>
-      <button type="button" class="mini-btn" id="update-btn">Reload</button>
+      <span>A new version of the app is ready.</span>
+      <button type="button" class="btn" id="update-btn" style="padding:6px 12px">Reload</button>
     </div>
 
     <main id="view" class="view" tabindex="-1">
-      <div class="loading" id="loading">
-        <div class="loader"><i></i><i></i><i></i></div>
-        <p>Crunching 20,000 candles…</p>
-      </div>
+      <p class="loading">Loading candles…</p>
     </main>
 
-    <nav class="dock" aria-label="Sections">
-      <a href="#home" class="tab" data-tab="home"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 10.5 12 4l8 6.5V19a1 1 0 0 1-1 1h-4.5v-5.5h-5V20H5a1 1 0 0 1-1-1z"/></svg><span>Home</span></a>
-      <a href="#months" class="tab" data-tab="months"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 20v-8M12 20V5M19 20v-5"/></svg><span>Months</span></a>
-      <a href="#calendar" class="tab" data-tab="calendar"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3.5" y="5" width="17" height="15.5" rx="4"/><path d="M3.5 10h17M8.5 3v4M15.5 3v4"/></svg><span>Days</span></a>
-      <a href="#trades" class="tab" data-tab="trades"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 7h13M4 7h.01M7 12h13M4 12h.01M7 17h9M4 17h.01"/></svg><span>Trades</span></a>
-      <a href="#journal" class="tab" data-tab="journal"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M15.5 4.5 19.5 8.5 9 19H5v-4z"/><path d="M13 7l4 4"/></svg><span>Journal</span></a>
+    <nav class="tabbar" aria-label="Sections">
+      <div class="tabbar-in">
+        <a href="#home" class="tab" data-tab="home"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 12h4l3-7 4 14 3-7h4"/></svg><span>Overview</span></a>
+        <a href="#months" class="tab" data-tab="months"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 20v-8M12 20V5M19 20v-5"/></svg><span>Months</span></a>
+        <a href="#calendar" class="tab" data-tab="calendar"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3.5" y="5" width="17" height="15.5" rx="2"/><path d="M3.5 10h17M8.5 3v4M15.5 3v4"/></svg><span>Days</span></a>
+        <a href="#trades" class="tab" data-tab="trades"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M8 7h12M8 12h12M8 17h12M4 7h.01M4 12h.01M4 17h.01"/></svg><span>Trades</span></a>
+        <a href="#journal" class="tab" data-tab="journal"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 3h10l4 4v14H6z"/><path d="M16 3v4h4M9 12h7M9 16h5"/></svg><span>Journal</span></a>
+      </div>
     </nav>
 
     <div class="sheet-backdrop" id="sheet-backdrop" hidden></div>
