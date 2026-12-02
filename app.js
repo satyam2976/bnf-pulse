@@ -1,7 +1,7 @@
 /* BNF Pulse — app shell, storage, screens. */
 (function () {
   'use strict';
-  const APP_VERSION = '3.2.0';
+  const APP_VERSION = '3.3.0';
   const MONTHS = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
   const DEFAULT_SETTINGS = { name: '', mode: 'v11', lots: 1, lotQty: 30, chargePerLot: 150, marginPerLot: 250000, trailMul: 3, trailStart: 2 };
 
@@ -462,7 +462,7 @@
       <section class="sec sec-pad">
         <h2 class="sec-title" style="margin-bottom:6px">Market data</h2>
         <p class="hint">Data till ${esc(fmtDT(S.bars.t[S.bars.t.length - 1]))} ${esc(S.bars.t[S.bars.t.length - 1].slice(0, 4))} · ${S.bars.t.length.toLocaleString('en-IN')} five-minute candles.</p>
-        <p class="hint" style="margin-top:6px">New candles are added online every trading day after 4:20 pm and load when you open the app. You can also import a 5-minute CSV exported from TradingView.</p>
+        <p class="hint" style="margin-top:6px">During market hours new 5-minute candles arrive about every 5 minutes, and the app checks every 2 minutes while it is open. You can also import a 5-minute CSV exported from TradingView.</p>
         <div class="btn-row" style="margin-top:12px"><label class="btn btn-ghost" for="csv-input">Import CSV</label><input id="csv-input" type="file" accept=".csv,text/csv" hidden></div>
       </section>
       <section class="sec sec-pad">
@@ -643,25 +643,34 @@
   }
 
   // ---------- daily auto-update: the site's candles.json gets new candles every evening
-  let lastCheck = 0;
-  async function refreshData(quiet) {
-    if (!S.bars || Date.now() - lastCheck < 15 * 60 * 1000) return;
-    lastCheck = Date.now();
+  // Two sources: candles.json on the site (full history, added once a day after the close) and
+  // recent.json on the repo's `data` branch (last few days, refreshed every 5 minutes in market hours).
+  const LIVE_URL = 'https://raw.githubusercontent.com/satyam2976/bnf-pulse/data/recent.json';
+  let lastCheck = 0, checking = false;
+  async function getJSON(url) {
     try {
-      const r = await fetch('candles.json?ts=' + Date.now(), { cache: 'no-store' });
-      if (!r.ok) return;
-      const fresh = await r.json();
-      if (!fresh || !Array.isArray(fresh.t) || !fresh.t.length) return;
+      const r = await fetch(url + (url.includes('?') ? '&' : '?') + 'ts=' + Date.now(), { cache: 'no-store' });
+      return r.ok ? await r.json() : null;
+    } catch (e) { return null; }
+  }
+  async function refreshData(quiet) {
+    if (!S.bars || checking || Date.now() - lastCheck < 60 * 1000) return;
+    checking = true; lastCheck = Date.now();
+    try {
+      const [daily, live] = await Promise.all([getJSON('candles.json'), getJSON(LIVE_URL)]);
       const lastHave = S.bars.t[S.bars.t.length - 1];
-      if (fresh.t[fresh.t.length - 1] <= lastHave) return;
       const rows = [];
-      for (let i = 0; i < fresh.t.length; i++) if (fresh.t[i] > lastHave) rows.push([fresh.t[i], fresh.o[i], fresh.h[i], fresh.l[i], fresh.c[i]]);
+      [daily, live].forEach((src) => {
+        if (!src || !Array.isArray(src.t)) return;
+        for (let i = 0; i < src.t.length; i++) if (src.t[i] > lastHave) rows.push([src.t[i], src.o[i], src.h[i], src.l[i], src.c[i]]);
+      });
+      if (!rows.length) return;
       const { bars, added } = BNF.mergeBars(S.bars, rows);
       if (!added) return;
       S.bars = bars; S.cache = {}; await kvSet('bars', bars);
       render();
-      if (!quiet) toast(`Updated · ${added} new candles`);
-    } catch (e) { /* offline: keep what we have */ }
+      if (!quiet) toast(`Updated · data till ${fmtDT(bars.t[bars.t.length - 1])}`);
+    } finally { checking = false; }
   }
 
   // ---------- install
@@ -776,6 +785,10 @@
       render();
       refreshData(!bars);
       document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'visible') refreshData(false); });
+      window.addEventListener('focus', () => refreshData(false));
+      window.addEventListener('pageshow', () => refreshData(false));
+      // while the app is open, look for new candles every 2 minutes
+      setInterval(() => { if (document.visibilityState === 'visible') refreshData(false); }, 2 * 60 * 1000);
     } catch (err) {
       $('#view').innerHTML = `<p class="empty">${esc(err.message || 'Something went wrong while loading.')} Check your connection and open the app again.</p>`;
     }
