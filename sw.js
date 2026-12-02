@@ -1,6 +1,6 @@
 /* BNF Pulse offline worker. Bump VERSION whenever any app file changes:
    installed apps then fetch the new files and show "New version ready". */
-const VERSION = 'bnf-pulse-4.0.0';
+const VERSION = 'bnf-pulse-4.0.1';
 const FONT_CACHE = 'bnf-pulse-fonts';
 const FILES = [
   './', './index.html', './app.css', './app.js', './engine.js', './manifest.webmanifest',

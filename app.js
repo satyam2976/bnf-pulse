@@ -1,7 +1,7 @@
 /* BNF Pulse — app shell, storage, screens. */
 (function () {
   'use strict';
-  const APP_VERSION = '4.0.0';
+  const APP_VERSION = '4.0.1';
   const MONTHS = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
   const DEFAULT_SETTINGS = { name: '', mode: 'v11', lots: 1, lotQty: 30, chargePerLot: 150, marginPerLot: 250000, trailMul: 3, trailStart: 2 };
 
@@ -193,7 +193,7 @@
     const line = vals.map((v, i) => `${i ? 'L' : 'M'}${x(i).toFixed(1)},${y(v).toFixed(1)}`).join('');
     let out = `<svg class="chart" viewBox="0 0 ${W} ${H}" width="${W}" height="${H}" role="img" aria-label="Running net P&amp;L">`;
     [min, (min + max) / 2, max].forEach((v) => { out += `<line class="gl" x1="${m.l}" x2="${W - m.r}" y1="${y(v).toFixed(1)}" y2="${y(v).toFixed(1)}"/><text x="${W - m.r + 6}" y="${(y(v) + 3).toFixed(1)}">${esc(inrShort(v))}</text>`; });
-    if (min < 0 && max > 0) out += `<line x1="${m.l}" x2="${W - m.r}" y1="${y(0)}" y2="${y(0)}" stroke="var(--line-strong)" stroke-dasharray="3 3"/>`;
+    if (min < 0 && max > 0) out += `<line x1="${m.l}" x2="${W - m.r}" y1="${y(0)}" y2="${y(0)}" stroke="var(--card-3)" stroke-dasharray="3 3"/>`;
     out += `<path d="${line}" fill="none" stroke="${color}" stroke-width="1.6"/>`;
     out += `<circle cx="${x(vals.length - 1)}" cy="${y(vals[vals.length - 1])}" r="3" fill="${color}"/>`;
     const step = Math.max(1, Math.floor(days.length / Math.max(2, Math.floor((W - m.r) / 78))));
@@ -206,7 +206,7 @@
     const pos = Math.max(0, ...monthly.map((r) => r.net)), neg = Math.max(0, ...monthly.map((r) => -r.net));
     const scale = (H - m.t - m.b) / ((pos + neg) || 1), zero = m.t + pos * scale;
     const bw = (W - m.l - m.r) / monthly.length;
-    let out = `<svg class="chart" viewBox="0 0 ${W} ${H}" width="${W}" height="${H}" role="img" aria-label="Net P&amp;L by month"><line x1="${m.l}" x2="${W - m.r}" y1="${zero}" y2="${zero}" stroke="var(--line-strong)"/>`;
+    let out = `<svg class="chart" viewBox="0 0 ${W} ${H}" width="${W}" height="${H}" role="img" aria-label="Net P&amp;L by month"><line x1="${m.l}" x2="${W - m.r}" y1="${zero}" y2="${zero}" stroke="var(--card-3)"/>`;
     const every = Math.ceil(monthly.length / Math.max(1, Math.floor(W / 60)));
     monthly.forEach((r, i) => {
       const h = Math.max(2, Math.abs(r.net) * scale), x = m.l + i * bw + bw * 0.22, w = bw * 0.56;
@@ -340,8 +340,8 @@
     for (let dd = 1; dd <= nDays; dd++) {
       const key = `${S.calMonth}-${String(dd).padStart(2, '0')}`, d = byDate.get(key);
       if (d && d.active) {
-        const k = 14 + Math.round(56 * Math.sqrt(Math.abs(d.net) / maxAbs));
-        const bg = d.net > 0 ? `color-mix(in srgb, var(--up) ${k}%, var(--surface))` : d.net < 0 ? `color-mix(in srgb, var(--down) ${k}%, var(--surface))` : 'var(--line-strong)';
+        const k = 32 + Math.round(58 * Math.sqrt(Math.abs(d.net) / maxAbs));
+        const bg = d.net > 0 ? `color-mix(in srgb, var(--up) ${k}%, var(--card))` : d.net < 0 ? `color-mix(in srgb, var(--down) ${k}%, var(--card))` : 'var(--card-3)';
         cells += `<button type="button" class="cal-day has" data-day="${key}" style="background:${bg}" aria-label="${esc(fmtDate(key))}: ${esc(inr(d.net))}">${dd}<small>${esc(inrShort(d.net).replace('₹', ''))}</small></button>`;
       } else cells += `<div class="cal-day">${dd}</div>`;
     }
@@ -355,7 +355,7 @@
           <button type="button" class="icon-btn" id="cal-next" aria-label="Next month" ${idx >= months.length - 1 ? 'disabled' : ''}><svg viewBox="0 0 24 24"><path d="M9 6l6 6-6 6"/></svg></button>
         </div>
         <div class="cal-grid">${cells}</div>
-        <div class="legend"><span><i style="background:var(--up)"></i>Profit</span><span><i style="background:var(--down)"></i>Loss</span><span><i style="background:var(--surface-2);box-shadow:inset 0 0 0 1px var(--line-strong)"></i>No position</span></div>
+        <div class="legend"><span><i style="background:var(--up)"></i>Profit</span><span><i style="background:var(--down)"></i>Loss</span><span><i style="background:var(--card-2)"></i>No position</span></div>
       </section>
       <section class="sec"><div class="rows">
         <div class="row"><span>Trades closed</span><b>${m.trades} <small>${pct(m.winRate, 0)} won</small></b></div>
@@ -561,7 +561,7 @@
     openSheet(fmtDate(key), `
       <div class="pl-value ${tone(d.net)}" style="margin:0">${inrSigned(d.net)}</div>
       <p class="hint">Marked to the day's close. Running total ${inr(d.cum)}${d.dd < 0 ? ', ' + inr(d.dd) + ' below the high' : ', at a high'}.</p>
-      <div class="list" style="border:1px solid var(--line);border-radius:6px">${closedToday.length ? closedToday.map(tradeItem).join('') : '<p class="empty">No trade closed this day. The P&amp;L is the open position moving.</p>'}</div>`);
+      <div class="list">${closedToday.length ? closedToday.map(tradeItem).join('') : '<p class="empty">No trade closed this day. The P&amp;L is the open position moving.</p>'}</div>`);
     $('#sheet-body').querySelectorAll('[data-trade]').forEach((b) => b.addEventListener('click', () => tradeSheet(D, Number(b.dataset.trade))));
   }
 
