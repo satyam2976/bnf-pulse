@@ -1,0 +1,39 @@
+name: Live feed
+
+# Runs through market hours, publishing fresh 5-minute candles every 5 minutes.
+# Several start times so that one firing is enough; extra ones wait in the queue and exit at once.
+on:
+  workflow_dispatch: {}
+  schedule:
+    - cron: "40,50 3 * * 1-5"      # 09:10 and 09:20 IST
+    - cron: "*/15 4-9 * * 1-5"     # every 15 min during the session, restarts the feed if it stopped
+    - cron: "10,40 10 * * 1-5"     # 15:40 and 16:10 IST, daily candles
+
+permissions:
+  contents: write
+  pages: write
+  actions: write
+
+concurrency:
+  group: live-feed
+  cancel-in-progress: false
+
+jobs:
+  feed:
+    runs-on: ubuntu-latest
+    timeout-minutes: 350
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - name: Run the feed
+        id: feed
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: python live_feed.py
+      - name: Start the next run
+        if: steps.feed.outputs.again == 'true'
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: gh workflow run live-feed.yml --ref main
