@@ -1,7 +1,7 @@
 /* BNF Pulse — app shell, storage, screens. */
 (function () {
   'use strict';
-  const APP_VERSION = '3.3.0';
+  const APP_VERSION = '4.0.0';
   const MONTHS = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
   const DEFAULT_SETTINGS = { name: '', mode: 'v11', lots: 1, lotQty: 30, chargePerLot: 150, marginPerLot: 250000, trailMul: 3, trailStart: 2 };
 
@@ -73,7 +73,7 @@
     const t = pref === 'system' ? (window.matchMedia('(prefers-color-scheme: light)').matches ? 'light' : 'dark') : pref;
     document.documentElement.setAttribute('data-theme', t);
     const meta = document.querySelector('#theme-color');
-    if (meta) meta.setAttribute('content', t === 'light' ? '#eef0f3' : '#161a20');
+    if (meta) meta.setAttribute('content', t === 'light' ? '#efeff2' : '#0b0b0d');
   }
   window.matchMedia('(prefers-color-scheme: light)').addEventListener('change', () => { if (themePref() === 'system') applyTheme('system'); });
 
@@ -243,39 +243,56 @@
     const rangePl = rd.length ? rd[rd.length - 1].cum - (rd[0].cum - rd[0].net) : 0;
     const recentMonths = D.monthly.slice(-3).reverse();
     const lastClose = S.bars.c[S.bars.c.length - 1];
-    const stopTxt = o ? (o.stop != null ? pts(o.stop) : (st.mode === 'v11' ? `after ${st.trailStart}×ATR` : 'reverse only')) : '—';
-    return `
-      <section class="sec" id="position">
-        <div class="sec-head"><h2 class="sec-title">Open position</h2><span class="sec-meta">${st.mode === 'v11' ? 'v11' : 'v7'} · ${st.lots} lot${st.lots > 1 ? 's' : ''}</span></div>
-        <div class="ticket-top">
-          <span class="side ${o ? (o.side === 1 ? 'buy' : 'sell') : 'flat'}">${o ? (o.side === 1 ? 'BUY' : 'SELL') : 'No position'}</span>
-          ${o ? `<span class="ticket-pl"><b class="${tone(o.value)}">${inrSigned(o.value)}</b><small class="mono">${ptsSigned(o.points)} pts</small></span>` : ''}
+    const lotsTxt = `${st.lots} lot${st.lots > 1 ? 's' : ''}`;
+    let posHtml;
+    if (o) {
+      const side = o.side === 1 ? 'buy' : 'sell';
+      const stop = o.stop;
+      const stopTxt = stop != null ? pts(stop) : (st.mode === 'v11' ? `after ${st.trailStart}×ATR` : 'reverse only');
+      // price track: where the last price sits between the stop (or entry) and the entry/best side
+      const lo = Math.min(o.entry, lastClose, stop ?? o.entry), hi = Math.max(o.entry, lastClose, stop ?? o.entry);
+      const span = hi - lo || 1, at = (v) => (8 + 84 * (v - lo) / span).toFixed(1);
+      const fillFrom = Math.min(at(o.entry), at(lastClose)), fillTo = Math.max(at(o.entry), at(lastClose));
+      posHtml = `
+        <div class="pos-top"><span class="pill ${side}"><i></i>${side.toUpperCase()}</span><span class="sec-meta">${st.mode} · ${lotsTxt}</span></div>
+        <div>
+          <div class="pos-value ${tone(o.value)}">${inrSigned(o.value)}</div>
+          <div class="pos-sub">${ptsSigned(o.points)} pts · since ${esc(fmtDT(o.entryTime))}</div>
         </div>
-        ${o ? `<div class="grid3"><div><span class="cell-k">Entry</span><span class="cell-v">${pts(o.entry)}</span></div><div><span class="cell-k">Last</span><span class="cell-v">${pts(lastClose)}</span></div><div><span class="cell-k">Trail stop</span><span class="cell-v">${esc(stopTxt)}</span></div></div>` : ''}
-        <p class="note">${o ? `Entered ${esc(fmtDT(o.entryTime))}. ` : ''}Based on the last candle in the app.</p>
-      </section>
+        <div class="track" aria-hidden="true">
+          <span class="fill" style="left:${fillFrom}%;width:${(fillTo - fillFrom).toFixed(1)}%;background:${o.value >= 0 ? 'var(--up)' : 'var(--down)'}"></span>
+          ${stop != null ? `<span class="dot" style="left:${at(stop)}%;background:var(--brand)"></span>` : ''}
+          <span class="dot" style="left:${at(o.entry)}%;background:var(--muted)"></span>
+          <span class="dot" style="left:${at(lastClose)}%;background:var(--ink)"></span>
+        </div>
+        <div class="track-labels">
+          <div><span class="label">Entry</span><b>${pts(o.entry)}</b></div>
+          <div><span class="label">Last</span><b>${pts(lastClose)}</b></div>
+          <div><span class="label">Trail stop</span><b>${esc(stopTxt)}</b></div>
+        </div>`;
+    } else {
+      posHtml = `<div class="pos-top"><span class="pill flat"><i></i>NO POSITION</span><span class="sec-meta">${st.mode} · ${lotsTxt}</span></div><p class="hint">Waiting for the next signal.</p>`;
+    }
+    const winW = s.winDays + s.lossDays ? (100 * s.winDays / (s.winDays + s.lossDays)).toFixed(1) : 50;
+    return `
+      <section class="sec pos" id="position">${posHtml}</section>
 
       <section class="sec" id="pnl">
         <div class="pl-head">
           <div class="pl-label">Net P&amp;L after charges</div>
           <div class="pl-value ${tone(s.net)}">${inr(s.net)}</div>
-          <div class="pl-sub"><span class="mono ${tone(s.netPct)}">${pct(s.netPct)}</span><span>on ${inrShort(s.capital)} margin</span><span>since ${esc(fmtDate(s.first))}</span></div>
+          <div class="pl-sub"><span class="delta ${tone(s.netPct)}">${s.netPct >= 0 ? '▲' : '▼'} ${pct(Math.abs(s.netPct))}</span><span>on ${inrShort(s.capital)} margin · since ${esc(fmtDate(s.first))}</span></div>
         </div>
-        <div class="ranges" role="group" aria-label="Chart period">${['1M', '3M', '6M', 'ALL'].map((r) => `<button type="button" class="range" data-range="${r}" aria-pressed="${S.range === r}">${r}</button>`).join('')}<span class="sec-meta mono ${tone(rangePl)}" style="margin-left:auto;align-self:center">${inrSigned(rangePl)}</span></div>
+        <div class="ranges" role="group" aria-label="Chart period">${['1M', '3M', '6M', 'ALL'].map((r) => `<button type="button" class="range" data-range="${r}" aria-pressed="${S.range === r}">${r}</button>`).join('')}<span class="sec-meta ${tone(rangePl)}" style="margin-left:auto;font-weight:800">${inrSigned(rangePl)}</span></div>
         <div class="chart-host" id="pl-chart"></div>
       </section>
 
-      <section class="sec" id="summary">
-        <div class="sec-head"><h2 class="sec-title">Summary</h2><a class="link" href="#stats">All statistics</a></div>
-        <div class="rows">
-          <div class="row"><span>Winning days</span><b>${pct(s.winRateDays)} <small>${s.winDays}W ${s.lossDays}L</small></b></div>
-          <div class="meter" aria-hidden="true"><i style="width:${s.winRateDays.toFixed(1)}%"></i></div>
-          <div class="row"><span>Profit factor</span><b>${num(s.pf)}</b></div>
-          <div class="row"><span>Max drawdown</span><b class="down">${inr(s.maxdd)} <small>${pct(s.maxddPct)}</small></b></div>
-          <div class="row"><span>Below last high</span><b class="${s.curdd < 0 ? 'down' : 'up'}">${s.curdd < 0 ? inr(s.curdd) : 'at a new high'}${s.underwater ? ` <small>${s.underwaterDays}d</small>` : ''}</b></div>
-          <div class="row"><span>Sharpe</span><b>${num(s.sharpe)}</b></div>
-          <div class="row"><span>Trades</span><b>${s.trades} <small>${pct(s.tradeWin, 0)} won</small></b></div>
-        </div>
+      <section class="bento" id="summary">
+        <div class="tile wide"><span class="label">Winning days</span><b>${pct(s.winRateDays)}</b><small>${s.winDays} green · ${s.lossDays} red days</small><div class="bar2" aria-hidden="true"><i style="width:${winW}%"></i></div></div>
+        <div class="tile"><span class="label">Profit factor</span><b>${num(s.pf)}</b><small>${s.trades} trades</small></div>
+        <div class="tile"><span class="label">Sharpe</span><b>${num(s.sharpe)}</b><small>Sortino ${num(s.sortino)}</small></div>
+        <div class="tile"><span class="label">Max drawdown</span><b class="down">${inrShort(s.maxdd)}</b><small>${pct(s.maxddPct)}</small></div>
+        <div class="tile"><span class="label">From last high</span><b class="${s.curdd < 0 ? 'down' : 'up'}">${s.curdd < 0 ? inrShort(s.curdd) : 'New high'}</b><small>${s.underwater ? s.underwaterDays + ' days below' : 'at the top'}</small></div>
       </section>
 
       <section class="sec" id="recent-months">
@@ -287,6 +304,7 @@
         <div class="sec-head"><h2 class="sec-title">Recent trades</h2><a class="link" href="#trades">See all</a></div>
         <div class="list">${D.log.slice(-5).reverse().map(tradeItem).join('')}</div>
       </section>
+      <a class="btn btn-ghost" href="#stats">All statistics</a>
       <p class="foot">Data till ${esc(fmtDT(D.lastBar))} ${esc(D.lastBar.slice(0, 4))} · ${S.bars.t.length.toLocaleString('en-IN')} candles · ₹${st.chargePerLot}/lot charges</p>`;
   }
 
@@ -296,9 +314,7 @@
     return `
       <h1 class="page-title">Months</h1>
       <p class="page-sub">${s.posMonths} of ${s.totalMonths} months in profit, after charges</p>
-      <section class="sec">
-        <div class="tri"><div><span class="cell-k">Best</span><span class="cell-v up">${inrShort(s.bm.net)}</span><span class="hint">${esc(s.bm.label)}</span></div><div><span class="cell-k">Worst</span><span class="cell-v down">${inrShort(s.wm.net)}</span><span class="hint">${esc(s.wm.label)}</span></div><div><span class="cell-k">Average</span><span class="cell-v">${inrShort(s.avgMonth)}</span><span class="hint">per month</span></div></div>
-      </section>
+      <section class="tri"><div><span class="cell-k">Best</span><span class="cell-v up">${inrShort(s.bm.net)}</span><span class="hint">${esc(s.bm.label)}</span></div><div><span class="cell-k">Worst</span><span class="cell-v down">${inrShort(s.wm.net)}</span><span class="hint">${esc(s.wm.label)}</span></div><div><span class="cell-k">Average</span><span class="cell-v">${inrShort(s.avgMonth)}</span><span class="hint">per month</span></div></section>
       <section class="sec"><div class="chart-host" id="month-bars"></div></section>
       <section class="sec"><div class="list">
         ${D.monthly.slice().reverse().map((m) => `

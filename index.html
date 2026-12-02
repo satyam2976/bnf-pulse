@@ -5,7 +5,7 @@
   <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
   <title>BNF Pulse</title>
   <meta name="description" content="Your BankNifty Combo backtest, current position and trade journal in one app.">
-  <meta name="theme-color" content="#161a20" id="theme-color">
+  <meta name="theme-color" content="#0b0b0d" id="theme-color">
   <meta name="apple-mobile-web-app-capable" content="yes">
   <meta name="mobile-web-app-capable" content="yes">
   <meta name="apple-mobile-web-app-status-bar-style" content="black">
@@ -15,7 +15,7 @@
       try { t = localStorage.getItem('bnf-theme') || 'dark'; } catch (e) {}
       if (t === 'system') t = window.matchMedia('(prefers-color-scheme: light)').matches ? 'light' : 'dark';
       document.documentElement.setAttribute('data-theme', t);
-      document.querySelector('#theme-color').setAttribute('content', t === 'light' ? '#eef0f3' : '#161a20');
+      document.querySelector('#theme-color').setAttribute('content', t === 'light' ? '#efeff2' : '#0b0b0d');
     })();
   </script>
   <meta name="apple-mobile-web-app-title" content="BNF Pulse">
@@ -24,14 +24,14 @@
   <link rel="apple-touch-icon" href="apple-touch-icon.png">
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500&family=IBM+Plex+Sans:wght@400;500;600&display=swap">
+  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Manrope:wght@500;600;700;800&display=swap">
   <link rel="stylesheet" href="app.css">
 </head>
 <body>
   <div id="app" class="app">
     <header class="appbar">
       <div class="appbar-row">
-        <div class="wordmark"><img src="icon-192.png" alt="" width="26" height="26">BNF Pulse<small id="who"></small></div>
+        <div class="wordmark"><img src="icon-192.png" alt="" width="30" height="30">BNF Pulse<small id="who"></small></div>
         <div class="bar-actions">
           <button class="text-btn" id="get-app" type="button" hidden>
             <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 4v11m0 0-4-4m4 4 4-4M5 20h14"/></svg>Install
@@ -73,11 +73,11 @@
 
     <nav class="tabbar" aria-label="Sections">
       <div class="tabbar-in">
-        <a href="#home" class="tab" data-tab="home"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 12h4l3-7 4 14 3-7h4"/></svg><span>Overview</span></a>
-        <a href="#months" class="tab" data-tab="months"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 20v-8M12 20V5M19 20v-5"/></svg><span>Months</span></a>
-        <a href="#calendar" class="tab" data-tab="calendar"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3.5" y="5" width="17" height="15.5" rx="2"/><path d="M3.5 10h17M8.5 3v4M15.5 3v4"/></svg><span>Days</span></a>
-        <a href="#trades" class="tab" data-tab="trades"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M8 7h12M8 12h12M8 17h12M4 7h.01M4 12h.01M4 17h.01"/></svg><span>Trades</span></a>
-        <a href="#journal" class="tab" data-tab="journal"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 3h10l4 4v14H6z"/><path d="M16 3v4h4M9 12h7M9 16h5"/></svg><span>Journal</span></a>
+        <a href="#home" class="tab" data-tab="home"><span class="tab-ico"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 12h4l3-7 4 14 3-7h4"/></svg></span><span>Overview</span></a>
+        <a href="#months" class="tab" data-tab="months"><span class="tab-ico"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 20v-8M12 20V5M19 20v-5"/></svg></span><span>Months</span></a>
+        <a href="#calendar" class="tab" data-tab="calendar"><span class="tab-ico"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3.5" y="5" width="17" height="15.5" rx="2"/><path d="M3.5 10h17M8.5 3v4M15.5 3v4"/></svg></span><span>Days</span></a>
+        <a href="#trades" class="tab" data-tab="trades"><span class="tab-ico"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M8 7h12M8 12h12M8 17h12M4 7h.01M4 12h.01M4 17h.01"/></svg></span><span>Trades</span></a>
+        <a href="#journal" class="tab" data-tab="journal"><span class="tab-ico"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 3h10l4 4v14H6z"/><path d="M16 3v4h4M9 12h7M9 16h5"/></svg></span><span>Journal</span></a>
       </div>
     </nav>
 
